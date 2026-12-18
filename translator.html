@@ -1,8 +1,9 @@
-      <!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
 <title>SIGNBRIDGE AI - Translator</title>
 
 <style>
@@ -14,81 +15,86 @@ body {
     margin: 0;
     background: #071a32;
     color: white;
-    font-family: Georgia, serif;
+    font-family: Arial, sans-serif;
     text-align: center;
 }
 
 header {
     background: #132f4d;
-    padding: 20px 10px;
+    padding: 22px 10px;
 }
 
 header h1 {
     color: #20c5bd;
-    font-size: 32px;
     margin: 0 0 15px;
+    font-size: 30px;
 }
 
 nav a {
     color: white;
     text-decoration: none;
     margin: 12px;
-    font-size: 20px;
+    font-size: 17px;
+}
+
+main {
+    padding: 15px;
 }
 
 h2 {
     color: #20c5bd;
-    font-size: 32px;
-    margin-top: 45px;
 }
 
 .card {
     background: #132f4d;
-    margin: 25px 15px;
-    padding: 25px 15px;
-    border-radius: 25px;
+    padding: 20px 12px;
+    margin: 20px auto;
+    max-width: 550px;
+    border-radius: 20px;
 }
 
-#camera {
+video {
     width: 100%;
     max-width: 400px;
-    background: #000;
+    min-height: 200px;
+    background: black;
     border-radius: 15px;
     transform: scaleX(-1);
 }
 
 button {
-    border: none;
-    border-radius: 12px;
-    padding: 14px 20px;
-    margin: 8px 4px;
-    font-size: 17px;
-    font-weight: bold;
     background: #20c5bd;
     color: #071a32;
-}
-
-button:disabled {
-    opacity: 0.5;
+    border: none;
+    padding: 13px 18px;
+    margin: 7px;
+    border-radius: 10px;
+    font-size: 16px;
+    font-weight: bold;
 }
 
 #status {
     color: #20c5bd;
-    font-size: 17px;
+    overflow-wrap: anywhere;
     line-height: 1.5;
 }
 
 #result {
-    font-size: 30px;
     color: #20c5bd;
+    font-size: 30px;
     font-weight: bold;
+    overflow-wrap: anywhere;
     margin: 20px 0;
 }
 
 #confidence {
-    font-size: 16px;
+    color: white;
 }
 
+footer {
+    padding: 20px;
+    color: #20c5bd;
+}
 </style>
 </head>
 
@@ -96,49 +102,54 @@ button:disabled {
 
 <header>
     <h1>SIGNBRIDGE AI</h1>
+
     <nav>
         <a href="index.html">HOME</a>
         <a href="translator.html">TRANSLATOR</a>
     </nav>
 </header>
 
-<h2>LIVE SIGN LANGUAGE TRANSLATOR</h2>
+<main>
 
-<div class="card">
+    <h2>LIVE SIGN LANGUAGE TRANSLATOR</h2>
 
-    <h2>Camera Preview</h2>
+    <div class="card">
 
-    <video id="camera" autoplay playsinline muted></video>
+        <h2>Camera Preview</h2>
 
-    <br><br>
+        <video id="camera" autoplay playsinline muted></video>
 
-    <button id="startButton" onclick="startCamera()">
-        Start Camera
-    </button>
+        <br>
 
-    <button onclick="stopCamera()">
-        Stop Camera
-    </button>
+        <button id="startButton">START CAMERA</button>
 
-    <p id="status">Press Start Camera to begin.</p>
+        <button id="stopButton">STOP CAMERA</button>
 
-</div>
+        <p id="status">Press Start Camera to begin.</p>
 
-<div class="card">
+    </div>
 
-    <h2>Translation</h2>
+    <div class="card">
 
-    <div id="result">Waiting for sign...</div>
+        <h2>Translation</h2>
 
-    <p id="confidence"></p>
+        <div id="result">Waiting for sign...</div>
 
-    <button onclick="speakText()">Speak Text</button>
+        <p id="confidence"></p>
 
-    <button onclick="copyText()">Copy Text</button>
+        <button id="speakButton">SPEAK TEXT</button>
 
-    <button onclick="clearText()">Clear</button>
+        <button id="copyButton">COPY TEXT</button>
 
-</div>
+        <button id="clearButton">CLEAR</button>
+
+    </div>
+
+</main>
+
+<footer>
+    SIGNBRIDGE AI - Indian Sign Language Project
+</footer>
 
 <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@1.3.1/dist/tf.min.js"></script>
 
@@ -146,16 +157,19 @@ button:disabled {
 
 <script>
 
-let model;
-let cameraStream;
-let running = false;
-let lastPrediction = "";
-
 const video = document.getElementById("camera");
 const statusText = document.getElementById("status");
 const resultText = document.getElementById("result");
 const confidenceText = document.getElementById("confidence");
+
 const startButton = document.getElementById("startButton");
+const stopButton = document.getElementById("stopButton");
+
+let cameraStream = null;
+let model = null;
+let running = false;
+let lastPrediction = "";
+let predictionLoop = false;
 
 const canvas = document.createElement("canvas");
 canvas.width = 224;
@@ -163,23 +177,28 @@ canvas.height = 224;
 
 const context = canvas.getContext("2d");
 
+
+/* START CAMERA */
+
+startButton.addEventListener("click", startCamera);
+
 async function startCamera() {
 
     if (running) return;
 
     startButton.disabled = true;
-    statusText.innerText = "Loading AI model...";
 
     try {
 
-        if (!model) {
-            model = await tmImage.load(
-                "./model.json",
-                "./metadata.json"
+        if (!navigator.mediaDevices ||
+            !navigator.mediaDevices.getUserMedia) {
+
+            throw new Error(
+                "Camera is not supported here. Open this page in Chrome using HTTPS."
             );
         }
 
-        statusText.innerText = "Opening camera...";
+        statusText.innerText = "Requesting camera...";
 
         cameraStream = await navigator.mediaDevices.getUserMedia({
             video: {
@@ -190,56 +209,91 @@ async function startCamera() {
 
         video.srcObject = cameraStream;
 
+        await new Promise((resolve, reject) => {
+            video.onloadedmetadata = resolve;
+            video.onerror = reject;
+        });
+
         await video.play();
 
         running = true;
 
-        statusText.innerText = "Camera is ON. Show a trained sign.";
+        statusText.innerText =
+            "Camera is ON! Loading AI model...";
 
         startButton.disabled = false;
 
-        predictSign();
+        loadAIModel();
 
     } catch (error) {
 
         console.error(error);
 
-        running = false;
-        startButton.disabled = false;
+        statusText.innerText =
+            "Camera error: " + error.message;
 
-        if (error.name === "NotAllowedError") {
-            statusText.innerText =
-                "Camera permission denied. Check browser permissions.";
-        } else if (error.name === "NotFoundError") {
-            statusText.innerText =
-                "No camera was found on this device.";
-        } else if (error.name === "NotReadableError") {
-            statusText.innerText =
-                "Camera is busy. Close other apps using the camera.";
-        } else {
-            statusText.innerText =
-                "Error: " + error.message;
-        }
+        startButton.disabled = false;
     }
 }
+
+
+/* LOAD AI MODEL */
+
+async function loadAIModel() {
+
+    try {
+
+        if (!window.tmImage) {
+            throw new Error(
+                "AI library did not load. Check your internet connection."
+            );
+        }
+
+        statusText.innerText = "Loading your trained AI model...";
+
+        model = await tmImage.load(
+            "./model.json",
+            "./metadata.json"
+        );
+
+        statusText.innerText =
+            "Camera ON. AI model loaded. Show a trained sign.";
+
+        if (!predictionLoop) {
+            predictionLoop = true;
+            predictSign();
+        }
+
+    } catch (error) {
+
+        console.error(error);
+
+        statusText.innerText =
+            "Camera is ON, but AI model error: " + error.message;
+    }
+}
+
+
+/* RECOGNISE SIGN */
 
 async function predictSign() {
 
     while (running) {
 
-        if (video.readyState >= 2 && model) {
-
-            context.drawImage(
-                video,
-                0,
-                0,
-                canvas.width,
-                canvas.height
-            );
+        if (model && video.readyState >= 2) {
 
             try {
 
-                const predictions = await model.predict(canvas);
+                context.drawImage(
+                    video,
+                    0,
+                    0,
+                    224,
+                    224
+                );
+
+                const predictions =
+                    await model.predict(canvas);
 
                 predictions.sort((a, b) =>
                     b.probability - a.probability
@@ -251,201 +305,114 @@ async function predictSign() {
 
                     lastPrediction = best.className;
 
-                    resultText.innerText = best.className;
+                    resultText.innerText =
+                        best.className;
 
                     confidenceText.innerText =
                         "Confidence: " +
-                        (best.probability * 100).toFixed(1) + "%";
+                        (best.probability * 100).toFixed(1) +
+                        "%";
                 }
 
             } catch (error) {
 
                 console.error(error);
-                statusText.innerText = "Prediction error: " + error.message;
-                running = false;
-                break;
-            }
-        }
 
-        await new Promise(resolve => setTimeout(resolve, 300));
-    }
-}
-
-function stopCamera() {
-
-    running = false;
-
-    if (cameraStream) {
-        cameraStream.getTracks().forEach(track => track.stop());
-        cameraStream = null;
-    }
-
-    video.srcObject = null;
-
-    statusText.innerText = "Camera is OFF.";
-    resultText.innerText = "Waiting for sign...";
-    confidenceText.innerText = "";
-
-    startButton.disabled = false;
-}
-
-function speakText() {
-
-    if (!lastPrediction) return;
-
-    const speech = new SpeechSynthesisUtterance(lastPrediction);
-
-    speechSynthesis.speak(speech);
-}
-
-function copyText() {
-
-    if (!lastPrediction) return;
-
-    navigator.clipboard.writeText(lastPrediction)
-        .then(() => {
-            statusText.innerText = "Text copied!";
-        })
-        .catch(() => {
-            statusText.innerText = "Could not copy text.";
-        });
-}
-
-function clearText() {
-
-    lastPrediction = "";
-    resultText.innerText = "Waiting for sign...";
-    confidenceText.innerText = "";
-}
-        running = true;
-
-        statusText.innerText = "Camera is ON. Show a trained sign.";
-
-        startButton.disabled = false;
-
-        predictSign();
-
-    } catch (error) {
-
-        console.error(error);
-
-        running = false;
-        startButton.disabled = false;
-
-        if (error.name === "NotAllowedError") {
-            statusText.innerText =
-                "Camera permission denied. Check browser permissions.";
-        } else if (error.name === "NotFoundError") {
-            statusText.innerText =
-                "No camera was found on this device.";
-        } else if (error.name === "NotReadableError") {
-            statusText.innerText =
-                "Camera is busy. Close other apps using the camera.";
-        } else {
-            statusText.innerText =
-                "Error: " + error.message;
-        }
-    }
-}
-
-async function predictSign() {
-
-    while (running) {
-
-        if (video.readyState >= 2 && model) {
-
-            context.drawImage(
-                video,
-                0,
-                0,
-                canvas.width,
-                canvas.height
-            );
-
-            try {
-
-                const predictions = await model.predict(canvas);
-
-                predictions.sort((a, b) =>
-                    b.probability - a.probability
-                );
-
-                const best = predictions[0];
-
-                if (best) {
-
-                    lastPrediction = best.className;
-
-                    resultText.innerText = best.className;
-
-                    confidenceText.innerText =
-                        "Confidence: " +
-                        (best.probability * 100).toFixed(1) + "%";
-                }
-
-            } catch (error) {
-
-                console.error(error);
                 statusText.innerText =
                     "Prediction error: " + error.message;
 
-                running = false;
                 break;
             }
         }
 
-        await new Promise(resolve => setTimeout(resolve, 300));
+        await new Promise(resolve =>
+            setTimeout(resolve, 300)
+        );
     }
+
+    predictionLoop = false;
 }
+
+
+/* STOP CAMERA */
+
+stopButton.addEventListener("click", stopCamera);
 
 function stopCamera() {
 
     running = false;
 
     if (cameraStream) {
-        cameraStream.getTracks().forEach(track => track.stop());
+
+        cameraStream.getTracks().forEach(track => {
+            track.stop();
+        });
+
         cameraStream = null;
     }
 
     video.srcObject = null;
 
     statusText.innerText = "Camera is OFF.";
+
     resultText.innerText = "Waiting for sign...";
+
     confidenceText.innerText = "";
 
     startButton.disabled = false;
 }
 
-function speakText() {
 
-    if (!lastPrediction) return;
+/* SPEAK TRANSLATION */
 
-    const speech = new SpeechSynthesisUtterance(lastPrediction);
+document.getElementById("speakButton")
+.addEventListener("click", function() {
+
+    if (!lastPrediction) {
+        statusText.innerText = "No translation available yet.";
+        return;
+    }
+
+    const speech = new SpeechSynthesisUtterance(
+        lastPrediction
+    );
 
     speechSynthesis.speak(speech);
-}
+});
 
-function copyText() {
 
-    if (!lastPrediction) return;
+/* COPY TRANSLATION */
 
-    navigator.clipboard.writeText(lastPrediction)
-        .then(() => {
-            statusText.innerText = "Text copied!";
-        })
-        .catch(() => {
-            statusText.innerText = "Could not copy text.";
-        });
-}
+document.getElementById("copyButton")
+.addEventListener("click", async function() {
 
-function clearText() {
+    if (!lastPrediction) {
+        statusText.innerText = "Nothing to copy.";
+        return;
+    }
+
+    try {
+        await navigator.clipboard.writeText(lastPrediction);
+        statusText.innerText = "Translation copied!";
+    } catch (error) {
+        statusText.innerText = "Could not copy text.";
+    }
+});
+
+
+/* CLEAR TRANSLATION */
+
+document.getElementById("clearButton")
+.addEventListener("click", function() {
 
     lastPrediction = "";
+
     resultText.innerText = "Waiting for sign...";
+
     confidenceText.innerText = "";
-}
+});
 
 </script>
 
 </body>
-</html>
+      </html>

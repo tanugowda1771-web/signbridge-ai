@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+      <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
@@ -190,4 +190,262 @@ async function startCamera() {
 
         video.srcObject = cameraStream;
 
-        await video.play
+        await video.play();
+
+        running = true;
+
+        statusText.innerText = "Camera is ON. Show a trained sign.";
+
+        startButton.disabled = false;
+
+        predictSign();
+
+    } catch (error) {
+
+        console.error(error);
+
+        running = false;
+        startButton.disabled = false;
+
+        if (error.name === "NotAllowedError") {
+            statusText.innerText =
+                "Camera permission denied. Check browser permissions.";
+        } else if (error.name === "NotFoundError") {
+            statusText.innerText =
+                "No camera was found on this device.";
+        } else if (error.name === "NotReadableError") {
+            statusText.innerText =
+                "Camera is busy. Close other apps using the camera.";
+        } else {
+            statusText.innerText =
+                "Error: " + error.message;
+        }
+    }
+}
+
+async function predictSign() {
+
+    while (running) {
+
+        if (video.readyState >= 2 && model) {
+
+            context.drawImage(
+                video,
+                0,
+                0,
+                canvas.width,
+                canvas.height
+            );
+
+            try {
+
+                const predictions = await model.predict(canvas);
+
+                predictions.sort((a, b) =>
+                    b.probability - a.probability
+                );
+
+                const best = predictions[0];
+
+                if (best) {
+
+                    lastPrediction = best.className;
+
+                    resultText.innerText = best.className;
+
+                    confidenceText.innerText =
+                        "Confidence: " +
+                        (best.probability * 100).toFixed(1) + "%";
+                }
+
+            } catch (error) {
+
+                console.error(error);
+                statusText.innerText = "Prediction error: " + error.message;
+                running = false;
+                break;
+            }
+        }
+
+        await new Promise(resolve => setTimeout(resolve, 300));
+    }
+}
+
+function stopCamera() {
+
+    running = false;
+
+    if (cameraStream) {
+        cameraStream.getTracks().forEach(track => track.stop());
+        cameraStream = null;
+    }
+
+    video.srcObject = null;
+
+    statusText.innerText = "Camera is OFF.";
+    resultText.innerText = "Waiting for sign...";
+    confidenceText.innerText = "";
+
+    startButton.disabled = false;
+}
+
+function speakText() {
+
+    if (!lastPrediction) return;
+
+    const speech = new SpeechSynthesisUtterance(lastPrediction);
+
+    speechSynthesis.speak(speech);
+}
+
+function copyText() {
+
+    if (!lastPrediction) return;
+
+    navigator.clipboard.writeText(lastPrediction)
+        .then(() => {
+            statusText.innerText = "Text copied!";
+        })
+        .catch(() => {
+            statusText.innerText = "Could not copy text.";
+        });
+}
+
+function clearText() {
+
+    lastPrediction = "";
+    resultText.innerText = "Waiting for sign...";
+    confidenceText.innerText = "";
+}
+        running = true;
+
+        statusText.innerText = "Camera is ON. Show a trained sign.";
+
+        startButton.disabled = false;
+
+        predictSign();
+
+    } catch (error) {
+
+        console.error(error);
+
+        running = false;
+        startButton.disabled = false;
+
+        if (error.name === "NotAllowedError") {
+            statusText.innerText =
+                "Camera permission denied. Check browser permissions.";
+        } else if (error.name === "NotFoundError") {
+            statusText.innerText =
+                "No camera was found on this device.";
+        } else if (error.name === "NotReadableError") {
+            statusText.innerText =
+                "Camera is busy. Close other apps using the camera.";
+        } else {
+            statusText.innerText =
+                "Error: " + error.message;
+        }
+    }
+}
+
+async function predictSign() {
+
+    while (running) {
+
+        if (video.readyState >= 2 && model) {
+
+            context.drawImage(
+                video,
+                0,
+                0,
+                canvas.width,
+                canvas.height
+            );
+
+            try {
+
+                const predictions = await model.predict(canvas);
+
+                predictions.sort((a, b) =>
+                    b.probability - a.probability
+                );
+
+                const best = predictions[0];
+
+                if (best) {
+
+                    lastPrediction = best.className;
+
+                    resultText.innerText = best.className;
+
+                    confidenceText.innerText =
+                        "Confidence: " +
+                        (best.probability * 100).toFixed(1) + "%";
+                }
+
+            } catch (error) {
+
+                console.error(error);
+                statusText.innerText =
+                    "Prediction error: " + error.message;
+
+                running = false;
+                break;
+            }
+        }
+
+        await new Promise(resolve => setTimeout(resolve, 300));
+    }
+}
+
+function stopCamera() {
+
+    running = false;
+
+    if (cameraStream) {
+        cameraStream.getTracks().forEach(track => track.stop());
+        cameraStream = null;
+    }
+
+    video.srcObject = null;
+
+    statusText.innerText = "Camera is OFF.";
+    resultText.innerText = "Waiting for sign...";
+    confidenceText.innerText = "";
+
+    startButton.disabled = false;
+}
+
+function speakText() {
+
+    if (!lastPrediction) return;
+
+    const speech = new SpeechSynthesisUtterance(lastPrediction);
+
+    speechSynthesis.speak(speech);
+}
+
+function copyText() {
+
+    if (!lastPrediction) return;
+
+    navigator.clipboard.writeText(lastPrediction)
+        .then(() => {
+            statusText.innerText = "Text copied!";
+        })
+        .catch(() => {
+            statusText.innerText = "Could not copy text.";
+        });
+}
+
+function clearText() {
+
+    lastPrediction = "";
+    resultText.innerText = "Waiting for sign...";
+    confidenceText.innerText = "";
+}
+
+</script>
+
+</body>
+</html>

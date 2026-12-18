@@ -3,16 +3,16 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
 <title>SIGNBRIDGE AI - Translator</title>
 
 <style>
 * {
     box-sizing: border-box;
-    margin: 0;
-    padding: 0;
 }
 
 body {
+    margin: 0;
     background: #071B35;
     color: white;
     font-family: Arial, sans-serif;
@@ -20,102 +20,100 @@ body {
 
 header {
     background: #102C49;
-    padding: 20px;
-    display: flex;
-    justify-content: space-between;
-    flex-wrap: wrap;
-    gap: 15px;
+    padding: 22px;
+    text-align: center;
 }
 
-.logo {
+header h1 {
     color: #20C9C0;
-    font-size: 22px;
-    font-weight: bold;
+    margin: 0 0 15px;
 }
 
 nav a {
     color: white;
     text-decoration: none;
-    margin: 8px;
+    margin: 10px;
+    font-size: 16px;
+}
+
+.hero {
+    text-align: center;
+    padding: 35px 15px;
+}
+
+.hero h2 {
+    color: #20C9C0;
+    font-size: 30px;
 }
 
 .container {
-    max-width: 850px;
+    max-width: 650px;
     margin: auto;
-    padding: 35px 18px;
+    padding: 12px;
 }
 
-h1 {
-    text-align: center;
-    color: #20C9C0;
-    margin-bottom: 12px;
-}
-
-.subtitle {
-    text-align: center;
-    color: #B8C7D9;
-    margin-bottom: 30px;
-}
-
-.panel {
+.card {
     background: #102C49;
+    border-radius: 20px;
     padding: 22px;
-    border-radius: 15px;
     margin-bottom: 22px;
 }
 
-h2 {
+.card h2 {
     color: #20C9C0;
-    margin-bottom: 18px;
-    font-size: 20px;
 }
 
-video {
+.camera-box {
+    text-align: center;
+}
+
+#camera {
     width: 100%;
-    background: black;
-    border-radius: 12px;
-    min-height: 220px;
+    max-width: 400px;
+    border-radius: 15px;
+    background: #06152B;
 }
 
-.buttons {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 10px;
-    margin-top: 18px;
+#camera canvas {
+    width: 100%;
+    height: auto;
+    border-radius: 15px;
 }
 
 button {
     background: #20C9C0;
     color: #071B35;
     border: none;
-    border-radius: 7px;
-    padding: 12px 17px;
+    border-radius: 10px;
+    padding: 14px 18px;
+    margin: 6px 3px;
+    font-size: 16px;
     font-weight: bold;
-    cursor: pointer;
 }
 
 .secondary {
-    background: #29445F;
+    background: #294761;
     color: white;
+}
+
+.output {
+    background: #06152B;
+    border-radius: 14px;
+    padding: 25px 12px;
+    margin-top: 15px;
+    text-align: center;
+    font-size: 24px;
+    overflow-wrap: anywhere;
 }
 
 #status {
     color: #B8C7D9;
-    margin-top: 15px;
-}
-
-.result {
-    background: #071B35;
-    padding: 18px;
-    border-radius: 10px;
-    min-height: 65px;
-    color: white;
-    margin-top: 12px;
+    line-height: 1.5;
 }
 
 footer {
     text-align: center;
-    padding: 25px;
+    padding: 35px 10px;
     color: #B8C7D9;
 }
 </style>
@@ -124,7 +122,7 @@ footer {
 <body>
 
 <header>
-    <div class="logo">SIGNBRIDGE AI</div>
+    <h1>SIGNBRIDGE AI</h1>
 
     <nav>
         <a href="index.html">HOME</a>
@@ -132,233 +130,68 @@ footer {
     </nav>
 </header>
 
+<section class="hero">
+    <h2>LIVE SIGN LANGUAGE TRANSLATOR</h2>
+    <p>Breaking Silence. Building Connections.</p>
+</section>
+
 <div class="container">
 
-    <h1>LIVE SIGN LANGUAGE TRANSLATOR</h1>
-
-    <p class="subtitle">
-        Explore Indian Sign Language recognition
-    </p>
-
-    <div class="panel">
+    <section class="card camera-box">
 
         <h2>Camera Preview</h2>
 
-        <video id="camera" autoplay playsinline muted></video>
+        <div id="camera"></div>
 
-        <div class="buttons">
-            <button onclick="startCamera()">Start Camera</button>
-            <button class="secondary" onclick="stopCamera()">Stop Camera</button>
-        </div>
+        <br>
 
-        <p id="status">Camera is currently off.</p>
+        <button id="startButton" onclick="startCamera()">
+            Start Camera
+        </button>
 
-    </div>
+        <button class="secondary" onclick="stopCamera()">
+            Stop Camera
+        </button>
 
-    <div class="panel">
+        <p id="status">Loading AI library when you start the camera.</p>
+
+    </section>
+
+    <section class="card">
 
         <h2>Recognized Sign</h2>
 
-        <div class="result" id="recognized">
+        <div class="output" id="recognized">
             Waiting for a sign...
         </div>
 
-        <p id="handStatus" style="margin-top:12px;color:#B8C7D9;">
-            Hand detection is waiting for camera.
-        </p>
+        <p id="confidence">Confidence: --</p>
 
-    </div>
+    </section>
 
-    <div class="panel">
+    <section class="card">
 
         <h2>Translation Result</h2>
 
-        <div class="result" id="output">
+        <div class="output" id="translation">
             Your translation will appear here.
         </div>
 
-        <div class="buttons">
-            <button onclick="speakText()">Speak Text</button>
-            <button onclick="copyText()">Copy Text</button>
-            <button class="secondary" onclick="clearText()">Clear</button>
-        </div>
+        <br>
 
-    </div>
+        <button onclick="speakText()">Speak Text</button>
 
-    <div class="panel">
+        <button onclick="copyText()">Copy Text</button>
 
-        <h2>Quick Sign Dictionary</h2>
+        <button class="secondary" onclick="clearText()">
+            Clear
+        </button>
 
-        <p style="color:#B8C7D9;">
-            These are sample text buttons, not automatic sign recognition.
-        </p>
+    </section>
 
-        <div class="buttons">
-            <button onclick="setSign('Hello')">Hello</button>
-            <button onclick="setSign('Thank you')">Thank you</button>
-            <button onclick="setSign('Yes')">Yes</button>
-            <button onclick="setSign('No')">No</button>
-            <button onclick="setSign('Help')">Help</button>
-            <button onclick="setSign('Sorry')">Sorry</button>
-        </div>
+    <section class="card">
 
-    </div>
+        <h2>About the Translator</h2>
 
-</div>
-
-<footer>
-    © 2026 SIGNBRIDGE AI
-</footer>
-
-<script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js"></script>
-
-<script>
-let stream = null;
-let hands = null;
-let cameraRunning = false;
-
-const video = document.getElementById("camera");
-
-async function startCamera() {
-
-    try {
-        stream = await navigator.mediaDevices.getUserMedia({
-            video: true,
-            audio: false
-        });
-
-        video.srcObject = stream;
-        cameraRunning = true;
-
-        document.getElementById("status").innerText =
-            "Camera started successfully.";
-
-        startHandDetection();
-
-    } catch (error) {
-
-        document.getElementById("status").innerText =
-            "Camera permission denied or unavailable. Open this website using HTTPS and allow camera access.";
-
-    }
-}
-
-function stopCamera() {
-
-    if (stream) {
-        stream.getTracks().forEach(track => track.stop());
-        stream = null;
-    }
-
-    cameraRunning = false;
-
-    document.getElementById("status").innerText =
-        "Camera stopped.";
-
-    document.getElementById("handStatus").innerText =
-        "Hand detection stopped.";
-}
-
-async function startHandDetection() {
-
-    if (!window.Hands) {
-        document.getElementById("handStatus").innerText =
-            "Hand detection library could not load.";
-        return;
-    }
-
-    hands = new Hands({
-        locateFile: file =>
-        "https://cdn.jsdelivr.net/npm/@mediapipe/hands/" + file
-    });
-
-    hands.setOptions({
-        maxNumHands: 2,
-        modelComplexity: 1,
-        minDetectionConfidence: 0.6,
-        minTrackingConfidence: 0.5
-    });
-
-    hands.onResults(results => {
-
-        if (!cameraRunning) return;
-
-        if (results.multiHandLandmarks &&
-            results.multiHandLandmarks.length > 0) {
-
-            document.getElementById("handStatus").innerText =
-                results.multiHandLandmarks.length +
-                " hand(s) detected successfully!";
-
-        } else {
-
-            document.getElementById("handStatus").innerText =
-                "No hand detected. Show your hand to the camera.";
-
-        }
-
-    });
-
-    async function detect() {
-
-        if (!cameraRunning) return;
-
-        if (video.readyState >= 2) {
-            await hands.send({image: video});
-        }
-
-        if (cameraRunning) {
-            requestAnimationFrame(detect);
-        }
-    }
-
-    detect();
-}
-
-function setSign(word) {
-
-    document.getElementById("recognized").innerText = word;
-
-    document.getElementById("output").innerText = word;
-}
-
-function speakText() {
-
-    let text = document.getElementById("output").innerText;
-
-    if (!text || text === "Your translation will appear here.") {
-        alert("Please select a word first.");
-        return;
-    }
-
-    let speech = new SpeechSynthesisUtterance(text);
-
-    speechSynthesis.speak(speech);
-}
-
-function copyText() {
-
-    let text = document.getElementById("output").innerText;
-
-    if (!text || text === "Your translation will appear here.") {
-        alert("Nothing to copy.");
-        return;
-    }
-
-    navigator.clipboard.writeText(text)
-        .then(() => alert("Text copied!"))
-        .catch(() => alert("Copy is unavailable in this browser."));
-}
-
-function clearText() {
-
-    document.getElementById("recognized").innerText =
-        "Waiting for a sign...";
-
-    document.getElementById("output").innerText =
-        "Your translation will appear here.";
-}
-</script>
-
-</body>
-                                                                          </html>
+        <p>
+            SIGNBRIDGE AI uses a trained machine-learning model
